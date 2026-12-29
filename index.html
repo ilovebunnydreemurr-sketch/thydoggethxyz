@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>thy_doggeth.xyz Dashboard</title>
+    <meta name="description" content="My personal site, with a ton of stuff all about me, my projects, tools, and games I work on!">
+    <meta name="theme-color" content="#f7f4ea">
+
+    <!-- Tab icon, and the icon phones use on the home screen -->
+    <link rel="icon" href="https://thy_doggeth.xyz/favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="icon" type="image/png" href="https://thy_doggeth.xyz/assets/images/icon.png" sizes="192x192">
+    <link rel="apple-touch-icon" href="https://thy_doggeth.xyz/assets/images/apple-touch-icon.png">
+
+    <!-- What Discord, Twitter and others show when the link is shared (needs full addresses) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="thy_doggeth.xyz">
+    <meta property="og:title" content="Welcome to thy_doggeth.xyz!">
+    <meta property="og:description" content="My personal site, with a ton of stuff all about me, my projects, tools, and games I work on!">
+    <meta property="og:url" content="https://thy_doggeth.xyz/">
+    <meta property="og:image" content="https://thy_doggeth.xyz/assets/images/preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The thy_doggeth.xyz logo with a white pigeon on a blue background">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="stylesheet" href="fontawesome/css/all.min.css">
+    <!-- Bump ?v= after changing a file so visitors' browsers load the new copy -->
+    <link rel="stylesheet" href="styles.css?v=29">
+    <link rel="stylesheet" href="paper.css?v=29">
+</head>
+<body class="booting">
+
+    <!-- ============ Dashboard ============ -->
+    <main class="dashboard" id="dashboard">
+        <!-- Channel names, stacked top-left. Filled by script.js -->
+        <nav class="channel-list" id="channelList" aria-label="Channels"></nav>
+
+        <!-- Tile rows, one per channel. Filled by script.js -->
+        <div class="stage" id="stage"></div>
+
+        <div class="next-channel" id="nextChannel" role="button">
+            <i class="fa-solid fa-chevron-down"></i>
+            <span id="nextChannelName">Socials</span>
+        </div>
+
+        <!-- Button hints. Filled by script.js -->
+        <div class="button-hints"></div>
+
+        <div class="dashboard-version" id="dashboardVersion">version 2.0</div>
+
+        <div class="pigeon-photo" id="meCard">
+            <div class="me-picture">
+                <img src="assets/images/me.png" alt="">
+                <span>me &lt;3</span>
+            </div>
+            <div class="player" role="group" aria-label="Music player">
+                <div class="player-title" id="songTitle"></div>
+                <input type="range" id="songSeek" min="0" max="1000" value="0" aria-label="Position in song">
+                <div class="player-time"><span id="songNow">0:00</span><span id="songCount"></span><span id="songLength">0:00</span></div>
+                <div class="player-buttons">
+                    <button type="button" id="songPrev" aria-label="Previous song"><i class="fa-solid fa-backward-step"></i></button>
+                    <button type="button" id="songPlay" aria-label="Play"><i class="fa-solid fa-play"></i></button>
+                    <button type="button" id="songNext" aria-label="Next song"><i class="fa-solid fa-forward-step"></i></button>
+                </div>
+                <label class="player-volume"><i class="fa-solid fa-volume-high" aria-hidden="true"></i><input type="range" id="songVolume" min="0" max="100" value="60" aria-label="Music volume"></label>
+            </div>
+        </div>
+    </main>
+
+    <!-- Full-screen menus (About, Settings). Filled by script.js -->
+    <div id="pageHost"></div>
+
+    <!-- "Achievement unlocked" message -->
+    <div class="toast" id="toast" role="status">
+        <div class="toast-icon" aria-hidden="true"><i id="toastIcon"></i></div>
+        <div>
+            <div class="toast-heading" id="toastHeading"></div>
+            <div class="toast-name" id="toastName"></div>
+        </div>
+    </div>
+
+    <!-- Shown while leaving for another site -->
+    <div class="launch-overlay" id="launchOverlay" aria-live="polite">
+        <div class="launch-icon" aria-hidden="true">
+            <!-- 3x3 squares: light chases around the edge while loading;
+                 all 9 light up green when loading is done -->
+            <div class="launch-spinner"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="launch-text"><span id="launchVerb">Loading</span> <span id="launchName"></span></div>
+    </div>
+
+    <!-- Power-on: warning screen (click to continue), then the startup animation -->
+    <div class="boot-screen" id="bootScreen">
+        <div class="boot-press" id="bootPress">
+            <h1 class="warning-title">
+                <span class="warning-sign" aria-hidden="true">
+                    <svg viewBox="0 0 100 90"><path d="M50 7 L94 83 H6 Z"></path><path class="mark" d="M50 32 V54 M50 70 V70.01"></path></svg>
+                </span>
+                Notice: Work in Progress
+            </h1>
+            <div class="warning-text">
+                <p>Welcome to my personal site, thy_doggeth.xyz! There is a ton of stuff waiting for you here all about me, my projects, tools, and games I work on!</p>
+                <p>I am still working on the website. The content, features, and design may change at any time. Please be aware that not everything here is perfect and there will be bugs!!</p>
+                <p>My website contains AI assisted code, but not AI generated art or anything like that. If you for whatever reason are still being performative about how much you hate AI, you are more than welcome to leave.</p>
+                <p class="warning-note">Contains sound and motion.</p>
+            </div>
+            <div class="boot-prompt">
+                <span class="prompt-desktop">Click to continue</span>
+                <span class="prompt-touch">Tap to continue</span>
+            </div>
+        </div>
+        <!-- The faint blue glow behind the title -->
+        <div class="boot-intro" id="bootIntro" aria-hidden="true"></div>
+    </div>
+
+    <!-- The title. It lives in the top-right corner; the startup animation shows this same
+         element big in the middle first, each piece appearing on a note of the tune
+         (see TIMINGS.introNotes), and then lets it glide back to its corner -->
+    <div class="brand" id="brand" role="img" aria-label="thy_doggeth.xyz"><span class="title-pigeon"></span><span class="boot-piece">t</span><span class="boot-piece">hy</span><span class="boot-piece">_</span><span class="boot-piece">d</span><span class="boot-piece">og</span><span class="boot-piece">ge</span><span class="boot-piece">th</span><span class="boot-piece boot-tag">.xyz</span></div>
+
+    <script src="script.js?v=29"></script>
+</body></html>

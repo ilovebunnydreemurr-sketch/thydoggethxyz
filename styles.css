@@ -1,0 +1,974 @@
+/* ============================================
+   CSS variables
+   ============================================ */
+:root {
+    /* Sky + floor (light theme) */
+    --sky-top: #062a6b;
+    --sky-high: #0b4aa6;
+    --sky-mid: #1c6fd4;
+    --sky-low: #4fa3f0;
+    --sky-haze: #b9dcfa;
+    --floor-top: #eef3f8;
+    --floor-mid: #e1e7ef;
+    --floor-bottom: #c8d1dc;
+
+    /* Tiles */
+    --tile-face-1: #ffffff;
+    --tile-face-2: #eef2f6;
+    --tile-face-3: #dce3eb;
+    --tile-text: #1c2633;
+    --tile-subtext: #5a6b80;
+    --tile-icon-top: #7a91b1;
+    --tile-icon-bottom: #2f4568;
+    --swoosh-dark: #0a58cc;
+    --swoosh-mid: #3c9cff;
+    --swoosh-light: #9fd6ff;
+    --swoosh-pale: rgba(185, 222, 255, 0.55);
+    --tile-haze: rgba(225, 233, 243, 0.22);
+
+    /* Text */
+    --text-white: #ffffff;
+    --label-shadow: 0 2px 4px rgba(0, 25, 70, 0.45);
+
+    /* Layout: the focused tile is nearly square and everything else is sized from it */
+    --tile-w: max(220px, min(37vw, 52vh)); /* a bit bigger in taller windows */
+    --tile-h: calc(var(--tile-w) * 0.87); /* NXE tile shape: just a bit wider than tall */
+    --stage-left: 10vw; /* leaves room for the previous tile to peek in from the left, like the NXE */
+    /* The row is anchored from the bottom: tiles always end about 3/4 of the way
+       down the screen, like on the NXE, whatever the window's shape. */
+    --row-bottom: 77vh;
+    --stage-top: calc(var(--row-bottom) - var(--tile-h));
+    /* Where the sky meets the bright floor: a little above the tiles' bottom
+       edge, so the tiles stand on the floor (as in the NXE) instead of floating */
+    --horizon: calc(var(--stage-top) + var(--tile-h) * 0.86);
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.1, 0.9, 0.2, 1);
+    --t-tile: 0.42s;
+    --t-row: 0.45s;
+
+    --font-family: 'Segoe UI', 'Segoe UI Variable', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
+/* ============================================
+   Global
+   ============================================ */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--sky-top);
+    font-family: var(--font-family);
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    height: 100dvh;
+}
+
+/* ============================================
+   Dashboard background: blue sky fading softly into a bright floor
+   ============================================ */
+.dashboard {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    background: linear-gradient(to bottom,
+        var(--sky-top) 0%,
+        var(--sky-high) calc(var(--horizon) * 0.3),
+        var(--sky-mid) calc(var(--horizon) * 0.6),
+        var(--sky-low) calc(var(--horizon) - 10vh),
+        var(--sky-haze) calc(var(--horizon) - 2vh),
+        var(--floor-top) calc(var(--horizon) + 3vh),
+        var(--floor-mid) calc(var(--horizon) + 14vh),
+        var(--floor-bottom) 100%);
+}
+
+/* The title. Everything in it is sized in em, so it has exactly the same shape
+   big in the startup animation and small in the corner. */
+.brand {
+    position: fixed;
+    top: 6vh;
+    right: 5vw;
+    z-index: 2;
+    color: var(--text-white);
+    font-size: clamp(1.4rem, 2.6vw, 2.6rem);
+    font-weight: 300;
+    letter-spacing: -0.015em;
+    line-height: 1;
+    white-space: nowrap;
+    text-shadow: var(--label-shadow);
+    opacity: 0.9;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* The pigeon left of the title, in the corner and in the intro. Sized in em, so it
+   scales with the text and stands on its baseline. intro_pigeon.svg is used as a
+   stencil: the bird takes the text's colour. mask-size/position crop the empty
+   space around the bird in the file (bird: 1925.5 x 1354.4 at 520, 204.5 of 2552 x 1698). */
+.title-pigeon {
+    display: inline-block;
+    height: 0.8em;
+    aspect-ratio: 1925.5 / 1354.4;
+    margin-right: 0.22em;
+    filter: drop-shadow(0 1px 3px rgba(0, 25, 70, 0.4));
+}
+.title-pigeon::before {
+    content: '';
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: currentColor;
+    transform: scaleX(-1); /* the file's bird looks left; flip it to face the name */
+    -webkit-mask: url('assets/images/intro_pigeon.svg') 83% 59.5% / 132.5% 125.4% no-repeat;
+    mask: url('assets/images/intro_pigeon.svg') 83% 59.5% / 132.5% 125.4% no-repeat;
+}
+
+/* ============================================
+   Channel list (top-left)
+   ============================================ */
+.channel-list {
+    position: absolute;
+    left: var(--stage-left);
+    bottom: calc(100% - var(--stage-top) + var(--tile-w) * 0.035);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    z-index: 5;
+}
+
+.channel-label {
+    font-size: clamp(1.2rem, calc(var(--tile-w) * 0.08), 3.4rem);
+    line-height: 1.18;
+    font-weight: 350; /* Segoe UI Semilight: the thinner NXE look */
+    color: var(--text-white);
+    text-shadow: 0 1px 3px rgba(0, 25, 70, 0.3);
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity var(--t-row) var(--ease-out), transform var(--t-row) var(--ease-out);
+    transform-origin: left bottom;
+}
+
+.channel-label:hover {
+    opacity: 0.8;
+}
+
+.channel-label.current {
+    opacity: 1;
+    cursor: default;
+}
+
+.channel-label.after {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(0.6em);
+}
+
+.channel-list-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    transition: transform var(--t-row) var(--ease-out);
+}
+
+/* ============================================
+   Stage, rows and tiles
+   ============================================ */
+.stage {
+    position: absolute;
+    left: var(--stage-left);
+    top: var(--stage-top);
+    width: var(--tile-w);
+    height: var(--tile-h);
+    z-index: 4;
+}
+
+.channel-row {
+    position: absolute;
+    inset: 0;
+    transition: transform var(--t-row) var(--ease-out), opacity var(--t-row) var(--ease-out);
+    pointer-events: none;
+}
+
+.channel-row.current {
+    pointer-events: auto;
+}
+
+.tile {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    transform-origin: left center;
+    transition: transform var(--t-tile) var(--ease-out), opacity var(--t-tile) var(--ease-out);
+    cursor: pointer;
+    will-change: transform;
+}
+
+.tile-face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: linear-gradient(160deg, var(--tile-face-1) 0%, var(--tile-face-2) 55%, var(--tile-face-3) 100%);
+    /* No hard border or deep drop shadow: just a wide, faint shadow so the
+       tiles sit in the scene instead of floating above it as cards. */
+    box-shadow: 0 calc(var(--tile-w) * 0.02) calc(var(--tile-w) * 0.07) rgba(0, 30, 80, 0.14);
+    transition: transform 0.12s var(--ease-out), filter 0.2s ease;
+}
+
+/* Depth haze: tiles further back take on a little of the background colour */
+.tile-face::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--tile-haze);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--t-tile) var(--ease-out);
+}
+
+.tile:not(.focused) .tile-face::after {
+    opacity: 1;
+}
+
+.tile:hover .tile-face {
+    filter: brightness(1.03);
+}
+
+.tile.pressed .tile-face {
+    transform: scale(0.96);
+    filter: brightness(0.95);
+}
+
+.tile-icon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 8%;
+    bottom: 30%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--tile-w) * 0.3);
+    background: linear-gradient(180deg, var(--tile-icon-top) 0%, var(--tile-icon-bottom) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
+}
+
+/* Icons that Font Awesome doesn't have: our own sword and some sites' logos. The image
+   is used as a stencil over the same colours as the other tile icons. */
+.icon-sword, .icon-roblox, .icon-chesscom, .icon-gambit, .icon-tetrio, .icon-medal {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    background: linear-gradient(180deg, var(--tile-icon-top) 0%, var(--tile-icon-bottom) 100%);
+    -webkit-mask: var(--stencil) center / contain no-repeat;
+    mask: var(--stencil) center / contain no-repeat;
+}
+.icon-sword { --stencil: url('assets/images/sword.svg'); }
+.icon-roblox { --stencil: url('assets/images/logos/roblox.svg'); }
+.icon-chesscom { --stencil: url('assets/images/logos/chesscom.svg'); }
+.icon-gambit { --stencil: url('assets/images/logos/gambit.png'); }
+.icon-tetrio { --stencil: url('assets/images/logos/tetrio.svg'); }
+.icon-medal { --stencil: url('assets/images/logos/medal.png'); width: 1.2em; }
+
+.tile-text {
+    position: absolute;
+    left: 6.5%;
+    right: 30%;
+    bottom: 9%;
+    color: var(--tile-text);
+}
+
+.tile-title {
+    font-size: calc(var(--tile-w) * 0.058);
+    font-weight: 400;
+    line-height: 1.15;
+}
+
+/* The NXE shows only the tile's name; the subtitle is kept as a hover tooltip */
+.tile-subtitle {
+    display: none;
+}
+
+/* "Next channel" hint under the row: hidden, the NXE doesn't have one
+   (the channel names stack top-left instead) */
+.next-channel {
+    display: none !important;
+    position: absolute;
+    left: var(--stage-left);
+    top: calc(var(--stage-top) + var(--tile-h) + 2.4vh);
+    font-size: clamp(0.95rem, calc(var(--tile-w) * 0.04), 1.5rem);
+    color: #50637a;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    opacity: 0.8;
+    transition: opacity 0.25s ease;
+    z-index: 5;
+}
+
+.next-channel:hover { opacity: 1; }
+.next-channel.hidden { opacity: 0; pointer-events: none; }
+.next-channel i { font-size: 0.75em; }
+
+/* ============================================
+   Button hints (bottom-left)
+   ============================================ */
+.button-hints {
+    position: absolute;
+    left: 8vw;
+    bottom: 5vh;
+    display: flex;
+    align-items: center;
+    gap: 1.6rem;
+    z-index: 5;
+    color: #2b3a4d;
+    font-size: clamp(0.9rem, 1.2vw, 1.2rem);
+}
+
+.hint {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+}
+
+/* Only one hint set shows: keyboard keys on computers, gestures on touch screens */
+.hint-set {
+    display: flex;
+    align-items: center;
+    gap: 1.6rem;
+}
+
+.hint-set-touch { display: none; }
+body.input-touch .hint-set-keyboard { display: none; }
+body.input-touch .hint-set-touch { display: flex; }
+
+/* A keyboard key (or a gesture icon) */
+.key-cap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55em;
+    min-width: 2em;
+    height: 1.9em;
+    padding: 0 0.55em;
+    border-radius: 6px;
+    font-size: 0.75em;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(40, 60, 90, 0.3);
+    box-shadow: 0 2px 4px rgba(0, 20, 50, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.key-cap i { font-size: 1.15em; }
+
+.page .key-cap,
+body.dark-theme .key-cap {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.4);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+}
+
+.dashboard-version {
+    position: absolute;
+    bottom: 5.4vh;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    font-size: 0.85rem;
+    color: rgba(40, 60, 85, 0.45);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    pointer-events: none;
+}
+
+/* ============================================
+   Full-screen menus (About, Settings)
+   ============================================ */
+.page {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    padding: 7vh 6vw 4vh;
+    background: linear-gradient(to bottom, var(--sky-top) 0%, var(--sky-high) 35%, var(--sky-mid) 75%, var(--sky-low) 100%);
+    opacity: 0;
+    transform: scale(1.03);
+    pointer-events: none;
+    transition: opacity 0.3s var(--ease-out), transform 0.35s var(--ease-out);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.page.active {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+}
+
+.page::before {
+    content: '';
+    position: absolute;
+    top: -20%;
+    left: 30%;
+    width: 60vmax;
+    height: 60vmax;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(0, 180, 255, 0.08) 40%, rgba(0, 0, 0, 0) 70%);
+    pointer-events: none;
+}
+
+.page-title {
+    position: relative;
+    font-size: clamp(2rem, 4vw, 3.4rem);
+    font-weight: 300;
+    color: var(--text-white);
+    text-shadow: var(--label-shadow);
+    margin-bottom: 3vh;
+}
+
+.page-main {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    box-shadow: 0 12px 40px rgba(0, 15, 45, 0.35);
+}
+
+.page-menu {
+    width: 46%;
+    display: flex;
+    flex-direction: column;
+    background: rgba(240, 245, 250, 0.95);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(90, 130, 180, 0.6) transparent;
+}
+
+.page-item {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 2.4vh 30px;
+    font-size: clamp(1rem, 1.5vw, 1.35rem);
+    color: #2c3e50;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(180, 195, 210, 0.5);
+    transition: background 0.12s ease, color 0.12s ease;
+}
+
+.page-item .menu-icon {
+    font-size: 1.25em;
+    width: 1.4em;
+    text-align: center;
+    color: #4a637d;
+}
+
+.page-item .item-arrow {
+    margin-left: auto;
+    font-size: 0.8em;
+    opacity: 0.6;
+}
+
+.page-item.active {
+    background: linear-gradient(90deg, #0068c9 0%, #1593ff 100%);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.35);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.page-item.active .menu-icon { color: #ffffff; }
+
+.page-item.pressed {
+    background: linear-gradient(90deg, #00539e 0%, #0a76c9 100%);
+    box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.4);
+}
+
+.page-item .icon-sword { background: currentColor; } /* plain menu colour, like the other menu icons */
+
+/* Achievements that aren't unlocked yet */
+.page-item.locked:not(.active) { opacity: 0.55; }
+
+.page-item { flex: none; }
+
+.page-item.back-item {
+    margin-top: auto;
+    border-top: 2px solid rgba(180, 195, 210, 0.8);
+    color: #c0001c;
+}
+
+.page-item.back-item .menu-icon { color: #c0001c; }
+
+.page-item.back-item.active {
+    background: linear-gradient(90deg, #d90429 0%, #ef233c 100%);
+    color: #ffffff;
+}
+
+.page-item.back-item.active .menu-icon { color: #ffffff; }
+
+.page-panel {
+    width: 54%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5vh 4vw;
+    background: linear-gradient(135deg, rgba(80, 115, 160, 0.88) 0%, rgba(40, 75, 120, 0.88) 100%);
+    overflow-y: auto;
+}
+
+.page-description {
+    text-align: center;
+    color: #ffffff;
+    font-size: clamp(1rem, 1.4vw, 1.3rem);
+    line-height: 1.75;
+    font-weight: 300;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    white-space: pre-line;
+}
+
+.page .button-hints {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    margin-top: 3vh;
+    color: var(--text-white);
+}
+
+/* ============================================
+   Notification (achievements, Discord username): slides up from the bottom
+   ============================================ */
+.toast {
+    position: fixed;
+    bottom: 4vh;
+    left: 50%;
+    z-index: 70;
+    width: max-content;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 88vw;
+    padding: 0.7rem 1.8rem 0.7rem 0.8rem;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #0a3f8f 0%, #1261c4 100%);
+    border: 1px solid rgba(160, 210, 255, 0.45);
+    box-shadow: 0 10px 30px rgba(0, 10, 35, 0.5);
+    color: #fff;
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    transform: translate(-50%, 180%);
+    transition: transform 0.5s var(--ease-out), opacity 0.35s ease, visibility 0s 0.5s;
+}
+
+.toast.active {
+    visibility: visible;
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition-delay: 0s;
+}
+
+.toast-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.8rem;
+    height: 2.8rem;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.16);
+    font-size: 1.3rem;
+}
+
+.toast-heading { font-size: 0.85rem; opacity: 0.85; }
+.toast-name { font-size: 1.15rem; font-weight: 600; }
+
+/* ============================================
+   Launch overlay
+   ============================================ */
+.launch-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    /* The dashboard stays visible underneath, tinted dark blue.
+       The loading indicator sits in the bottom-right corner. */
+    --launch-size: clamp(34px, 4.2vw, 48px);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    align-content: flex-end;
+    flex-wrap: wrap;
+    gap: 1.1em;
+    padding: 0 6vw 13vh 0;
+    background: radial-gradient(ellipse at 85% 90%, rgba(6, 28, 66, 0.82) 0%, rgba(2, 10, 28, 0.9) 70%);
+    color: var(--text-white);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+}
+
+.launch-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.launch-text {
+    order: -1; /* text to the left of the icon */
+    text-align: right;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+    font-size: clamp(1rem, 1.6vw, 1.35rem);
+    font-weight: 300;
+    letter-spacing: 0.02em;
+}
+
+/* Loading icon: a 3x3 grid of squares.
+   While loading, light chases clockwise around the 8 outer squares and the
+   center one pulses softly. When loading is done, all 9 light up green in a
+   quick ripple from the center outwards. */
+.launch-icon {
+    position: relative;
+    width: var(--launch-size);
+    height: var(--launch-size);
+}
+
+.launch-spinner {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: calc(var(--launch-size) * 0.1);
+}
+
+.launch-spinner span {
+    border-radius: 2px;
+    background: #6fc3ff;
+    opacity: 0.15;
+    animation: squareChase 0.8s linear infinite; /* one lap of the 8 edge squares */
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Clockwise order around the edge: 1 2 3 / 8 C 4 / 7 6 5 */
+.launch-spinner span:nth-child(1) { animation-delay: -0.7s; }
+.launch-spinner span:nth-child(2) { animation-delay: -0.6s; }
+.launch-spinner span:nth-child(3) { animation-delay: -0.5s; }
+.launch-spinner span:nth-child(6) { animation-delay: -0.4s; }
+.launch-spinner span:nth-child(9) { animation-delay: -0.3s; }
+.launch-spinner span:nth-child(8) { animation-delay: -0.2s; }
+.launch-spinner span:nth-child(7) { animation-delay: -0.1s; }
+.launch-spinner span:nth-child(4) { animation-delay: 0s; }
+.launch-spinner span:nth-child(5) { animation: squareCenter 0.8s ease-in-out infinite; }
+
+@keyframes squareChase {
+    0%   { opacity: 1; box-shadow: 0 0 8px rgba(111, 195, 255, 0.8); }
+    60%  { opacity: 0.15; box-shadow: none; }
+    100% { opacity: 0.15; box-shadow: none; }
+}
+
+@keyframes squareCenter {
+    0%, 100% { opacity: 0.25; }
+    50%      { opacity: 0.55; }
+}
+
+/* ---- Loading done: every square turns green with one bright pulse (no
+   movement), timed to the "done" sound, then stays green ---- */
+.launch-overlay.done .launch-spinner span {
+    background: #5fe07a;
+    opacity: 1;
+    box-shadow: 0 0 6px rgba(95, 224, 122, 0.6);
+    animation: squareDonePulse 0.6s ease-out both;
+}
+
+@keyframes squareDonePulse {
+    0%   { background: #5fe07a; box-shadow: 0 0 0 rgba(95, 224, 122, 0); }
+    18%  { background: #c8ffd4; box-shadow: 0 0 16px rgba(140, 255, 165, 1); }
+    100% { background: #5fe07a; box-shadow: 0 0 6px rgba(95, 224, 122, 0.6); }
+}
+
+/* ---- Couldn't connect: every square turns red with one pulse, then stays red ---- */
+.launch-overlay.failed .launch-spinner span {
+    background: #ff6b6b;
+    opacity: 1;
+    box-shadow: 0 0 6px rgba(255, 107, 107, 0.55);
+    animation: squareFailPulse 0.6s ease-out both;
+}
+
+@keyframes squareFailPulse {
+    0%   { background: #ff6b6b; box-shadow: 0 0 0 rgba(255, 107, 107, 0); }
+    18%  { background: #ffc4c4; box-shadow: 0 0 16px rgba(255, 130, 130, 1); }
+    100% { background: #ff6b6b; box-shadow: 0 0 6px rgba(255, 107, 107, 0.55); }
+}
+
+.launch-overlay.failed .launch-text {
+    color: #ffb3b3;
+    animation: textSwap 0.4s ease both;
+}
+
+.launch-overlay.done .launch-text {
+    animation: textSwap 0.4s ease both;
+}
+
+@keyframes textSwap {
+    from { opacity: 0.3; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+
+/* ============================================
+   Power-on: warning screen, then startup animation
+   ============================================ */
+.boot-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: #000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: pointer;
+    transition: opacity 0.8s ease;
+}
+
+body.booting .boot-screen {
+    display: flex;
+}
+
+.boot-screen.fade-out {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Console-style warning: title at the top, text in the middle, prompt at the bottom */
+.boot-press {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13vh 8vw 12vh;
+    text-align: center;
+    transition: opacity 0.4s ease;
+}
+
+.boot-press.hidden { opacity: 0; }
+
+.warning-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    font-size: clamp(1.3rem, 3.4vw, 2.8rem);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+/* Warning sign: white outlined triangle with a white exclamation point, black inside */
+.warning-sign {
+    flex: none;
+    width: 2em;
+}
+.warning-sign svg {
+    display: block;
+    width: 100%;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 8;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+.warning-sign .mark { stroke-width: 9; }
+
+.warning-text {
+    max-width: 44em;
+    font-size: clamp(1rem, min(1.8vw, 2.9vh), 1.6rem);
+    line-height: 1.5;
+}
+.warning-text p { text-wrap: balance; } /* no single word left on its own line */
+.warning-text p + p { margin-top: 1em; }
+.warning-text .warning-note { font-size: 0.8em; opacity: 0.7; }
+
+/* Small upright phones */
+@media (max-width: 480px) and (max-height: 740px) {
+    .boot-press { padding: 6vh 6vw; }
+    .warning-text { font-size: 0.92rem; line-height: 1.4; }
+}
+
+/* Short screens (a phone held sideways): less padding, wider lines */
+@media (max-height: 480px) {
+    .boot-press { padding: 7vh 6vw; }
+    .warning-text { max-width: none; font-size: 0.85rem; line-height: 1.35; }
+    .warning-text p { text-wrap: wrap; }
+    .warning-text p + p { margin-top: 0.6em; }
+}
+
+.boot-prompt {
+    font-size: clamp(1.05rem, 2.2vw, 1.8rem);
+    animation: promptPulse 2.2s ease-in-out infinite;
+}
+
+.prompt-touch { display: none; }
+body.input-touch .prompt-desktop { display: none; }
+body.input-touch .prompt-touch { display: inline; }
+
+@keyframes promptPulse {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 1; }
+}
+
+/* Startup animation: light swells, orb drops in with rings, title fades up */
+.boot-intro {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 0.4vh;
+    opacity: 0;
+}
+
+/* The blue glow lives on its own layer so it can fade away during the title glide */
+.boot-intro::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(ellipse 60vmax 38vmax at 50% 50%, rgba(40, 120, 230, 0.2) 0%, rgba(30, 100, 210, 0.08) 45%, transparent 100%);
+    transition: opacity 0.9s ease;
+}
+
+.boot-screen.intro .boot-intro {
+    display: flex;
+    animation: introBg 0.3s ease forwards;
+}
+
+@keyframes introBg {
+    to { opacity: 1; }
+}
+
+.boot-piece { display: inline-block; }
+
+.boot-tag {
+    font-size: 0.37em;
+    vertical-align: top;
+    margin: 0.15em 0 0 0.2em;
+}
+
+/* Startup: the title is big in the middle of the screen (boot.centerTitle sets the
+   transform), glowing, with its letters hidden until their note. They already take
+   their place, so the word never shifts while it fills in. */
+.brand.spelling {
+    z-index: 101;
+    opacity: 1;
+    text-shadow: 0 1px 10px rgba(80, 170, 255, 0.7);
+}
+.brand.spelling .title-pigeon {
+    filter: drop-shadow(0 1px 5px rgba(80, 170, 255, 0.7));
+    animation: pigeonIn 0.3s ease;
+}
+.brand.spelling .boot-piece { opacity: 0; }
+.brand.spelling .boot-piece.on {
+    opacity: 1;
+    animation: letterIn 0.45s var(--ease-out);
+}
+
+@keyframes pigeonIn {
+    from { opacity: 0; }
+}
+
+/* Each letter pops in with a bright flash that settles into the title's own glow */
+@keyframes letterIn {
+    0% { opacity: 0; transform: translateY(0.18em) scale(0.85); text-shadow: 0 0 0 rgba(160, 215, 255, 0); }
+    35% { opacity: 1; text-shadow: 0 0 14px rgba(190, 230, 255, 1), 0 0 3px #fff; }
+}
+
+/* Then it glides to its corner, and simply stays there */
+.brand.gliding {
+    z-index: 101;
+    transition: transform var(--glide), text-shadow var(--glide), opacity var(--glide);
+}
+.brand.gliding .title-pigeon { transition: filter var(--glide); }
+
+/* End of the startup: the background fades away to reveal the dashboard
+   while the title glides up into its corner (see boot.glide). */
+.boot-screen.glide {
+    background: transparent;
+    pointer-events: none;
+    transition: background-color 0.9s ease, opacity 0.4s ease;
+}
+.boot-screen.glide .boot-intro::before { opacity: 0; }
+
+/* Dashboard entrance after boot: rows slide in from the right */
+body.entering .stage,
+body.entering .channel-list,
+body.entering .next-channel {
+    animation: dashIn 0.9s var(--ease-out) both;
+}
+
+body.entering .channel-list { animation-delay: 0.1s; }
+body.entering .next-channel { animation-delay: 0.25s; }
+
+@keyframes dashIn {
+    from { opacity: 0; transform: translateX(8vw); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+/* ============================================
+   Portrait / phones
+   ============================================ */
+@media (max-aspect-ratio: 4/5) {
+    :root {
+        --tile-w: 72vw;
+        --stage-left: 8vw;
+        --row-bottom: 66vh;
+    }
+
+    .brand { top: 4vh; right: 6vw; }
+    .warning-title { flex-direction: column; }
+    .warning-sign { width: 2.8em; }
+    .button-hints { left: 6vw; bottom: 4vh; }
+    .hint-set {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.6rem;
+    }
+    .dashboard-version { display: none; }
+    .pigeon-orb-container { transform: scale(0.6); }
+
+    .page { padding: 5vh 5vw 3vh; }
+    .page-main { flex-direction: column; }
+    .page-menu, .page-panel { width: 100%; }
+    .page-menu { flex: 0 1 auto; min-height: 0; } /* long menus scroll, the text keeps its room */
+    .page-panel { flex: 1 0 28%; min-height: 0; align-items: flex-start; padding: 3vh 6vw; }
+    .page-item { padding: 1.8vh 20px; }
+    .page-item.back-item { margin-top: 0; }
+}
+
+/* ============================================
+   Reduced motion
+   ============================================ */
+@media (prefers-reduced-motion: reduce) {
+    .boot-prompt { animation: none !important; }
+}
