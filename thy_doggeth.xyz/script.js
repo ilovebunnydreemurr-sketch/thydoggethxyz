@@ -50,7 +50,7 @@ const START_CHANNEL = 'Welcome';
 const socialTiles = () => CHANNELS.find((channel) => channel.name === 'Socials').tiles;
 
 const ACHIEVEMENTS = [
-    { id: 'start', icon: 'fa-power-off', name: 'First Flight', how: 'Start up thy_doggeth.xyz for the first time.' },
+    { id: 'start', icon: 'fa-power-off', name: 'Introduction', how: 'Start up thy_doggeth.xyz for the first time.' },
     { id: 'explorer', icon: 'fa-compass', name: 'Explorer', how: 'Visit every tab on the dashboard.' },
     { id: 'reader', icon: 'fa-book-open', name: 'Student', how: 'Look at everything on the About page.' },
     { id: 'socialAll', icon: 'fa-eye', name: 'Stalker', how: 'Visit all of my socials. Do you like me or something?' },
@@ -64,7 +64,7 @@ const UPDATES = [
     {
         title: 'Version 2.0',
         date: 'December 19, 2026',
-        text: "Version 2.0 is out! This is a complete rework of the main part of the thy_doggeth.xyz domain. Hope you like it! There's a ton of new stuff in here for you to explore and try. This update log will also explain every change that was added from now on.",
+        text: "Version 2.0 uhhhhhhh, complete rework, yay",
     },
 ];
 
@@ -81,11 +81,11 @@ const PAGES = {
         items: [
             {
                 icon: 'fa-skull', label: 'Bad Time Simulator', tile: 'Bad Time Simulator',
-                text: 'Description coming soon.',
+                text: 'deltarune and undertale port to roblox',
             },
             {
                 icon: 'fa-dungeon', label: 'shenanigans on ze ruin', tile: 'shenanigans on ze ruin',
-                text: 'Description coming soon.',
+                text: 'JJS inspired DR fighting game',
             },
             {
                 icon: 'fa-share-nodes', label: 'Socials', tile: 'YouTube', // the first tile of the Socials tab
@@ -93,7 +93,7 @@ const PAGES = {
             },
             {
                 icon: 'fa-circle-question', label: 'What is thy_doggeth.xyz?',
-                text: 'thy_doggeth.xyz is a personal self-hosted website that I have created to showcase my projects that I am working on, and to provide useful resources that I have. I also made this website look like the Xbox 360 Kinect NXE dashboard because I am an OG Xbox 360 user and I wanted to make a dashboard-like website that is fun to use and navigate. Yes, I did use AI to help assist me in making this website. I am not very good at web development as you may have already guessed. I mean sure, you can use inspect element to see the source code but all you will see is a mess. Anyways, I plan to add a lot more cool stuff in here, so keep an eye out on this website!',
+                text: 'personal self hosted website i made for two reasons, 1. to look cool. 2. my friend pigeon did the same so i wanna copy him. idk what to put now thats pretty much it',
             },
             { icon: 'fa-arrow-left', label: 'Back', back: true, text: 'Return to the dashboard.' },
         ],
